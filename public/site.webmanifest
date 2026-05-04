@@ -1,0 +1,22 @@
+{
+  "name": "Blackjack Royale",
+  "short_name": "Blackjack Royale",
+  "description": "A premium browser blackjack game with luxury casino visuals, animated cards, betting, achievements, strategy hints, and saved local progress.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050403",
+  "theme_color": "#050403",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
