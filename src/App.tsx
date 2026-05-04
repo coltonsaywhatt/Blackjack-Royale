@@ -1,14 +1,18 @@
 import { HelpCircle, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import logoUrl from './assets/blackjack-royale-logo.png';
+import { BankruptModal } from './components/BankruptModal';
 import { BettingPanel } from './components/BettingPanel';
 import { ChipStack } from './components/ChipStack';
 import { Confetti } from './components/Confetti';
+import { DealerMessage } from './components/DealerMessage';
+import { DealShoe } from './components/DealShoe';
 import { GameControls } from './components/GameControls';
 import { Hand } from './components/Hand';
 import { HistoryTimeline } from './components/HistoryTimeline';
 import { ResultBanner } from './components/ResultBanner';
+import { RoundResultModal } from './components/RoundResultModal';
 import { RulesModal } from './components/RulesModal';
 import { StatsPanel } from './components/StatsPanel';
 import { Toast } from './components/Toast';
@@ -52,11 +56,29 @@ const themeVars: Record<ThemeName, CSSProperties & Record<string, string>> = {
 export const App = () => {
   const game = useBlackjackGame();
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [dismissedResultId, setDismissedResultId] = useState<string | null>(null);
+  const [resultModalReady, setResultModalReady] = useState(false);
   const isTableVisible = game.phase !== 'landing';
+  const latestResult = game.history[0];
+  const latestResultId = latestResult?.id;
+  const resultModalOpen = resultModalReady && game.phase === 'roundOver' && Boolean(game.outcome) && latestResult?.id !== dismissedResultId;
+  const bankruptModalOpen = game.phase === 'roundOver' && game.chips <= 0 && latestResult?.id === dismissedResultId;
+
+  useEffect(() => {
+    setResultModalReady(false);
+    if (game.phase !== 'roundOver' || !latestResultId) return undefined;
+    const timeout = window.setTimeout(() => setResultModalReady(true), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [game.phase, latestResultId]);
+
+  const restartAtTable = () => {
+    setDismissedResultId(null);
+    game.resetProgress();
+  };
 
   return (
     <main
-      className={`min-h-screen overflow-hidden bg-gradient-to-br ${themeClasses[game.settings.theme]}`}
+      className={`theme-${game.settings.theme} min-h-screen overflow-hidden bg-gradient-to-br ${themeClasses[game.settings.theme]}`}
       style={themeVars[game.settings.theme]}
     >
       <div className="pointer-events-none fixed inset-0 opacity-70">
@@ -140,23 +162,36 @@ export const App = () => {
         ) : (
           <section className="grid flex-1 gap-4 pb-6 lg:grid-cols-[280px_1fr_300px]">
             <aside className="order-2 space-y-4 lg:order-1">
-              <StatsPanel stats={game.stats} chips={game.chips} achievements={game.achievements} unlocked={game.unlocked} />
+              <StatsPanel
+                stats={game.stats}
+                chips={game.chips}
+                achievements={game.achievements}
+                unlocked={game.unlocked}
+                recentAchievement={game.recentAchievement}
+              />
               <HistoryTimeline history={game.history} />
             </aside>
 
-            <div className="order-1 flex min-h-[620px] flex-col rounded-[2rem] border border-white/10 bg-black/20 p-3 shadow-2xl backdrop-blur-xl lg:order-2">
-              <div className="table-surface relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.5rem] border p-4 shadow-table sm:p-6">
+            <div className="order-1 flex min-h-[540px] flex-col rounded-[2rem] border border-white/10 bg-black/20 p-3 shadow-2xl backdrop-blur-xl lg:order-2 lg:h-[calc(100vh-7.5rem)] lg:min-h-[560px] lg:max-h-[760px]">
+              <div className="table-surface relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.5rem] border p-4 shadow-table sm:p-5">
                 <div className="pointer-events-none absolute inset-0 table-pattern opacity-40" />
-                <ResultBanner outcome={game.outcome} activeBet={game.activeBet} phase={game.phase} />
+                <div className="relative z-20 mb-3 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <ResultBanner outcome={game.outcome} activeBet={game.activeBet} phase={game.phase} className="shrink-0 self-start" />
+                    <DealerMessage message={game.dealerMessage} className="max-w-[25rem]" />
+                  </div>
+                  <DealShoe deckCount={game.deckCount} discardCount={game.discardCount} />
+                </div>
                 <Hand
                   label="Dealer"
                   cards={game.dealerHand}
                   scoreLabel={game.hiddenDealerScore ? 'Hidden' : String(game.dealerScore.total)}
                   hiddenSecondCard={game.hiddenDealerScore}
                 />
-                <div className="relative mx-auto my-3 flex flex-col items-center gap-2">
+                <div className="relative mx-auto my-1 flex flex-col items-center gap-2 sm:my-2">
                   <div className="rounded-full border border-amber-200/20 bg-black/30 px-4 py-2 text-center text-sm text-amber-50/80 backdrop-blur">
                     Pot <span className="font-semibold text-amber-100">{game.activeBet}</span>
+                    {game.insuranceBet > 0 && <span className="ml-2 text-white/45">Insurance {game.insuranceBet}</span>}
                   </div>
                   <ChipStack amount={game.activeBet} />
                 </div>
@@ -169,7 +204,12 @@ export const App = () => {
                 phase={game.phase}
                 bet={game.bet}
                 chips={game.chips}
+                canClaimDailyBonus={game.canClaimDailyBonus}
+                dailyBonusAmount={game.dailyBonusAmount}
+                rules={game.settings.rules}
                 adjustBet={game.adjustBet}
+                claimDailyBonus={game.claimDailyBonus}
+                setRules={(rules) => game.setSettings((current) => ({ ...current, rules }))}
                 setExactBet={game.setExactBet}
                 startRound={game.startRound}
                 nextRound={game.nextRound}
@@ -177,16 +217,37 @@ export const App = () => {
               <GameControls
                 phase={game.phase}
                 canDouble={game.playerHand.length === 2 && game.chips >= game.activeBet}
+                canSurrender={game.settings.rules.surrender && game.playerHand.length === 2 && !game.insuranceOffer}
+                insuranceOffer={game.insuranceOffer}
+                className="sticky bottom-3 z-30 lg:static"
                 onHit={game.hit}
                 onStand={game.stand}
                 onDouble={game.doubleDown}
                 onHint={game.getHint}
+                onSurrender={game.surrender}
+                onTakeInsurance={game.takeInsurance}
+                onDeclineInsurance={game.declineInsurance}
               />
             </aside>
           </section>
         )}
       </div>
 
+      <RoundResultModal
+        open={resultModalOpen}
+        outcome={game.outcome}
+        historyItem={latestResult}
+        onClose={() => setDismissedResultId(latestResult?.id ?? null)}
+        onNextRound={() => {
+          if (game.chips <= 0) {
+            setDismissedResultId(latestResult?.id ?? null);
+            return;
+          }
+          setDismissedResultId(null);
+          game.nextRound();
+        }}
+      />
+      <BankruptModal open={bankruptModalOpen} onRestart={restartAtTable} />
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </main>
   );

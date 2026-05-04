@@ -8,7 +8,7 @@ export interface Card {
 }
 
 export type GamePhase = 'landing' | 'betting' | 'playerTurn' | 'dealerTurn' | 'roundOver';
-export type RoundOutcome = 'blackjack' | 'playerWin' | 'dealerWin' | 'push' | 'playerBust' | 'dealerBust';
+export type RoundOutcome = 'blackjack' | 'playerWin' | 'dealerWin' | 'push' | 'playerBust' | 'dealerBust' | 'surrender';
 export type ThemeName = 'luxury' | 'classic' | 'neon';
 
 export interface HandScore {
@@ -25,6 +25,7 @@ export interface RoundHistoryItem {
   bet: number;
   payout: number;
   at: number;
+  steps: string[];
 }
 
 export interface Achievement {
@@ -48,6 +49,8 @@ export const achievements: Achievement[] = [
   { id: 'five-streak', title: '5-Win Streak', description: 'Win five rounds in a row.' },
   { id: 'big-spender', title: 'Big Spender', description: 'Place a bet of 250 chips or more.' },
   { id: 'comeback', title: 'Comeback Table', description: 'Recover to at least 1,000 chips.' },
+  { id: 'sharp-shooter', title: 'Sharp Shooter', description: 'Win at least 60% of 20+ finished rounds.' },
+  { id: 'daily-guest', title: 'Daily Guest', description: 'Claim a daily table bonus.' },
 ];
 
 export const createDeck = (): Card[] =>
@@ -105,6 +108,7 @@ export const payoutFor = (outcome: RoundOutcome, bet: number): number => {
   if (outcome === 'blackjack') return bet + Math.floor(bet * 1.5);
   if (outcome === 'playerWin' || outcome === 'dealerBust') return bet * 2;
   if (outcome === 'push') return bet;
+  if (outcome === 'surrender') return Math.floor(bet / 2);
   return 0;
 };
 
@@ -116,6 +120,7 @@ export const outcomeLabel = (outcome: RoundOutcome): string => {
     push: 'Push',
     playerBust: 'Bust',
     dealerBust: 'Dealer busts',
+    surrender: 'Surrender',
   };
   return labels[outcome];
 };

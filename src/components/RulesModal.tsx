@@ -25,6 +25,9 @@ export const RulesModal = ({ open, onClose }: Props) => {
             ['Dealer rule', 'The dealer reveals the hidden card after you stand and hits until reaching 17 or higher.'],
             ['Aces', 'Aces automatically count as 11 when safe, then convert to 1 to prevent busting.'],
             ['Double down', 'Double your bet, take exactly one card, then stand automatically.'],
+            ['Insurance', 'Optional table rule. If the dealer shows an ace, wager half your bet against dealer blackjack.'],
+            ['Surrender', 'Optional table rule. On your first decision, forfeit the hand and recover half your bet.'],
+            ['Daily bonus', 'Claim one local bonus per day when you want extra chips without resetting progress.'],
             ['Payouts', 'Normal wins pay 1:1, blackjack pays 3:2, pushes return the bet, and losses forfeit the bet.'],
             ['Shortcuts', 'Press H to hit, S to stand, and D to double down during your turn.'],
           ].map(([title, body]) => (

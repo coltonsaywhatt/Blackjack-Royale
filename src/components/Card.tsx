@@ -1,4 +1,5 @@
 import { Card as CardModel, suitSymbols } from '../game/blackjack';
+import logoUrl from '../assets/blackjack-royale-logo.png';
 
 interface Props {
   card?: CardModel;
@@ -33,7 +34,7 @@ export const Card = ({ card, hidden = false, index = 0 }: Props) => {
         </div>
         <div className="card-face card-back">
           <div className="grid size-full place-items-center rounded-xl border border-amber-100/30 bg-[radial-gradient(circle,rgba(244,190,87,.28),transparent_34%),linear-gradient(135deg,#2b0d13,#080707)]">
-            <span className="font-display text-3xl text-amber-100">R</span>
+            <img src={logoUrl} alt="" aria-hidden="true" className="size-12 object-contain drop-shadow-[0_0_16px_rgba(251,191,36,0.45)]" />
           </div>
         </div>
       </div>

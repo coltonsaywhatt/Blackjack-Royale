@@ -23,7 +23,7 @@ export const Hand = ({ label, cards, scoreLabel, hiddenSecondCard = false, compa
           {scoreLabel}
         </div>
       </div>
-      <div className={`flex min-h-[130px] items-center justify-center ${compact ? '-space-x-10' : '-space-x-8 sm:-space-x-5'}`}>
+      <div className={`flex min-h-[112px] items-center justify-center sm:min-h-[124px] ${compact ? '-space-x-10' : '-space-x-8 sm:-space-x-5'}`}>
         {displayCards.map((card, index) => (
           <Card key={card?.id ?? `${label}-${index}`} card={card} hidden={!card || (hiddenSecondCard && index === 1)} index={index} />
         ))}
